@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROBOTICS COMMAND — Robotics Industry Intelligence Terminal</title>
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  --bg:#07090c;
+  --bg-1:#0b0e13;
+  --panel:#0e1218;
+  --panel-2:#11161d;
+  --border:#1c2430;
+  --border-soft:#161c26;
+  --text:#dfe6ee;
+  --text-dim:#8993a3;
+  --text-faint:#57616f;
+  --cyan:#48e0e6;
+  --green:#3ddc84;
+  --amber:#ffb020;
+  --red:#ff5c5c;
+  --violet:#a78bfa;
+  --blue:#5b8def;
+  --mono: "SFMono-Regular", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --radius: 3px;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(72,224,230,0.05), transparent 45%),
+    radial-gradient(circle at 85% 100%, rgba(167,139,250,0.04), transparent 45%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:13px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:rgba(72,224,230,.25);}
+a{color:var(--cyan); text-decoration:none;}
+a:hover{text-decoration:underline;}
+button{font-family:inherit;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#20293a;border-radius:4px;}
+::-webkit-scrollbar-thumb:hover{background:#2b3a52;}
+
+.mono{font-family:var(--mono);}
+.dim{color:var(--text-dim);}
+.faint{color:var(--text-faint);}
+.hidden{display:none !important;}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+
+/* focus visibility */
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible{
+  outline:2px solid var(--cyan); outline-offset:1px;
+}
+
+/* background grid */
+.grid-overlay{
+  position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+  background-size:34px 34px;
+  mask-image: radial-gradient(circle at 50% 0%, black, transparent 85%);
+}
+
+/* ============================================================
+   LAYOUT SHELL
+   ============================================================ */
+#shell{position:relative; z-index:1; display:flex; flex-direction:column; min-height:100vh;}
+
+header#topbar{
+  display:flex; align-items:center; gap:16px;
+  padding:10px 16px;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg, rgba(14,18,24,.95), rgba(10,13,18,.92));
+  backdrop-filter:blur(6px);
+  position:sticky; top:0; z-index:40;
+}
+.brand{display:flex; align-items:center; gap:10px; flex-shrink:0;}
+.brand-mark{
+  width:26px;height:26px;border:1px solid var(--cyan); border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--cyan); font-family:var(--mono); font-size:11px; font-weight:700;
+  box-shadow:0 0 12px rgba(72,224,230,.25) inset;
+}
+.brand-text h1{
+  font-size:14px; margin:0; letter-spacing:.14em; font-weight:700; color:var(--text);
+}
+.brand-text .sub{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; color:var(--text-faint);
+  text-transform:uppercase;
+}
+.topbar-status{
+  display:flex; align-items:center; gap:6px; font-family:var(--mono); font-size:10.5px;
+  padding:4px 9px; border:1px solid var(--border); border-radius:20px; color:var(--text-dim);
+  flex-shrink:0;
+}
+.dot{width:6px;height:6px;border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green);}
+.dot.warn{background:var(--amber); box-shadow:0 0 6px var(--amber);}
+.dot.bad{background:var(--red); box-shadow:0 0 6px var(--red);}
+.dot.pulse{animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+#search-wrap{flex:1; min-width:120px; max-width:560px; position:relative;}
+#global-search{
+  width:100%; background:var(--panel); border:1px solid var(--border); color:var(--text);
+  padding:7px 10px 7px 30px; border-radius:4px; font-size:12.5px; font-family:var(--sans);
+}
+#global-search:focus{border-color:var(--cyan);}
+#search-wrap svg{position:absolute; left:9px; top:50%; transform:translateY(-50%); opacity:.5; pointer-events:none;}
+.kbd-hint{
+  position:absolute; right:8px; top:50%; transform:translateY(-50%);
+  font-family:var(--mono); font-size:9.5px; color:var(--text-faint);
+  border:1px solid var(--border-soft); padding:1px 5px; border-radius:3px; pointer-events:none;
+}
+.clock-block{
+  display:flex; flex-direction:column; align-items:flex-end; font-family:var(--mono);
+  font-size:10.5px; color:var(--text-dim); flex-shrink:0; line-height:1.5;
+}
+.clock-block b{color:var(--text); font-weight:600; font-variant-numeric:tabular-nums;}
+
+/* main layout */
+#main-layout{display:flex; flex:1; min-height:0;}
+nav#sidenav{
+  width:186px; flex-shrink:0; border-right:1px solid var(--border);
+  background:rgba(10,13,18,.5); padding:10px 8px; overflow-y:auto;
+  position:sticky; top:49px; align-self:flex-start; height:calc(100vh - 49px);
+}
+nav#sidenav .nav-group-label{
+  font-family:var(--mono); font-size:9px; letter-spacing:.14em; color:var(--text-faint);
+  padding:10px 8px 4px; text-transform:uppercase;
+}
+.nav-btn{
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  width:100%; text-align:left; background:none; border:none; color:var(--text-dim);
+  padding:7px 9px; border-radius:4px; font-size:12px; cursor:pointer; margin-bottom:1px;
+  border-left:2px solid transparent;
+}
+.nav-btn:hover{background:var(--panel-2); color:var(--text);}
+.nav-btn.active{background:rgba(72,224,230,.08); color:var(--cyan); border-left:2px solid var(--cyan);}
+.nav-btn .count{font-family:var(--mono); font-size:9.5px; color:var(--text-faint);}
+.nav-btn.active .count{color:var(--cyan);}
+
+main#content{flex:1; min-width:0; padding:16px 18px 60px; overflow-x:hidden;}
+.section{display:none;}
+.section.active{display:block; animation:fadein .25s ease;}
+@keyframes fadein{from{opacity:0; transform:translateY(3px);} to{opacity:1; transform:none;}}
+
+.section-head{display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
+.section-head h2{font-size:15px; margin:0; letter-spacing:.06em; font-weight:700;}
+.section-head .desc{font-size:11.5px; color:var(--text-dim); margin-top:2px;}
+.section-actions{display:flex; gap:6px; align-items:center;}
+
+/* panels */
+.panel{
+  background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+  margin-bottom:14px; overflow:hidden;
+}
+.panel-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:9px 12px; border-bottom:1px solid var(--border-soft); background:rgba(255,255,255,.012);
+}
+.panel-head h3{
+  margin:0; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-dim); font-weight:700;
+}
+.panel-body{padding:12px;}
+.panel-body.tight{padding:0;}
+
+.grid-2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+.grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+@media (max-width:980px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+
+/* buttons / chips */
+.btn{
+  background:var(--panel-2); border:1px solid var(--border); color:var(--text-dim);
+  padding:5px 10px; border-radius:4px; font-size:11px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;
+}
+.btn:hover{color:var(--text); border-color:#2a3548;}
+.btn.primary{border-color:rgba(72,224,230,.4); color:var(--cyan);}
+.btn.primary:hover{background:rgba(72,224,230,.08);}
+.btn.danger{border-color:rgba(255,92,92,.35); color:var(--red);}
+.chip-row{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;}
+.chip{
+  font-family:var(--mono); font-size:10px; letter-spacing:.04em;
+  padding:4px 9px; border-radius:14px; border:1px solid var(--border); color:var(--text-dim);
+  cursor:pointer; background:transparent; user-select:none;
+}
+.chip:hover{border-color:#2a3548; color:var(--text);}
+.chip.active{background:rgba(72,224,230,.12); border-color:var(--cyan); color:var(--cyan);}
+
+input[type=text],input[type=search],input[type=email],input[type=password],select,textarea{
+  background:var(--bg-1); border:1px solid var(--border); color:var(--text);
+  padding:6px 8px; border-radius:4px; font-size:12px; font-family:var(--sans);
+}
+
+/* status badges */
+.badge{
+  font-family:var(--mono); font-size:9px; letter-spacing:.06em; padding:2px 6px; border-radius:3px;
+  border:1px solid; text-transform:uppercase; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;
+}
+.badge-live{color:var(--green); border-color:rgba(61,220,132,.35); background:rgba(61,220,132,.06);}
+.badge-cached{color:var(--amber); border-color:rgba(255,176,32,.35); background:rgba(255,176,32,.06);}
+.badge-unavailable{color:var(--text-faint); border-color:var(--border); background:transparent;}
+.badge-error{color:var(--red); border-color:rgba(255,92,92,.35); background:rgba(255,92,92,.06);}
+.badge-cors{color:var(--blue); border-color:rgba(91,141,239,.35); background:rgba(91,141,239,.06);}
+.badge-primary{color:var(--text); border-color:#3a4356; background:rgba(255,255,255,.03);}
+.badge-research{color:var(--violet); border-color:rgba(167,139,250,.35); background:rgba(167,139,250,.06);}
+
+.cat-tag{
+  font-family:var(--mono); font-size:9px; letter-spacing:.05em; padding:2px 6px; border-radius:3px;
+  border:1px solid var(--border); color:var(--text-dim); text-transform:uppercase;
+}
+
+/* record list */
+.record{
+  padding:11px 12px; border-bottom:1px solid var(--border-soft); display:flex; flex-direction:column; gap:5px;
+}
+.record:last-child{border-bottom:none;}
+.record:hover{background:rgba(255,255,255,.012);}
+.record-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.record-title{font-size:12.8px; color:var(--text); font-weight:600; line-height:1.4;}
+.record-title a{color:inherit;}
+.record-title a:hover{color:var(--cyan);}
+.record-meta{
+  display:flex; flex-wrap:wrap; gap:10px; font-family:var(--mono); font-size:10px; color:var(--text-faint); align-items:center;
+}
+.record-meta .src{color:var(--text-dim);}
+.record-summary{font-size:11.5px; color:var(--text-dim); line-height:1.5; max-width:90ch;}
+.corrob{color:var(--amber);}
+.relscore{color:var(--cyan);}
+
+.empty-state, .error-state{
+  padding:26px 16px; text-align:center; color:var(--text-dim); font-size:12px;
+}
+.empty-state .t, .error-state .t{font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--text-faint); margin-bottom:6px; text-transform:uppercase;}
+.error-state .t{color:var(--red);}
+.loading-row{padding:14px 12px; font-family:var(--mono); font-size:10.5px; color:var(--text-faint); display:flex; align-items:center; gap:8px;}
+.spinner{width:10px;height:10px;border-radius:50%;border:2px solid #253044; border-top-color:var(--cyan); animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* tables */
+table{width:100%; border-collapse:collapse; font-size:11.5px;}
+th{
+  text-align:left; font-family:var(--mono); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--text-faint); padding:7px 10px; border-bottom:1px solid var(--border); font-weight:600;
+}
+td{padding:8px 10px; border-bottom:1px solid var(--border-soft); vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+.table-wrap{overflow-x:auto;}
+
+/* mission brief */
+.brief-item{display:flex; gap:10px; padding:10px 12px; border-bottom:1px solid var(--border-soft);}
+.brief-item:last-child{border-bottom:none;}
+.brief-num{font-family:var(--mono); color:var(--cyan); font-size:12px; width:18px; flex-shrink:0;}
+.metric-row{display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:14px;}
+@media (max-width:820px){.metric-row{grid-template-columns:repeat(2,1fr);}}
+.metric{background:var(--panel); padding:12px 14px;}
+.metric .n{font-family:var(--mono); font-size:20px; font-weight:700; color:var(--text);}
+.metric .l{font-family:var(--mono); font-size:9px; color:var(--text-faint); letter-spacing:.1em; text-transform:uppercase; margin-top:2px;}
+
+/* sparkline bar */
+.bar-row{display:flex; align-items:center; gap:8px; padding:6px 0;}
+.bar-label{width:170px; flex-shrink:0; font-size:11px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.bar-track{flex:1; height:7px; background:var(--bg-1); border-radius:2px; overflow:hidden;}
+.bar-fill{height:100%; background:linear-gradient(90deg, var(--cyan), var(--blue));}
+.bar-val{width:74px; text-align:right; font-family:var(--mono); font-size:10px; color:var(--text-faint);}
+
+/* system log terminal */
+.terminal{
+  background:#050708; border:1px solid var(--border); border-radius:var(--radius);
+  padding:10px 12px; font-family:var(--mono); font-size:11px; max-height:280px; overflow-y:auto;
+}
+.log-line{padding:1.5px 0; white-space:pre-wrap; word-break:break-word;}
+.log-ok{color:var(--green);}
+.log-warn{color:var(--amber);}
+.log-err{color:var(--red);}
+.log-info{color:var(--text-dim);}
+.log-ts{color:var(--text-faint);}
+
+/* forms */
+.form-row{display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; align-items:center;}
+.form-row label{font-size:11px; color:var(--text-dim); width:170px; flex-shrink:0;}
+.field-note{font-size:10.5px; color:var(--text-faint); margin-top:2px;}
+
+/* command palette */
+#palette-overlay{
+  position:fixed; inset:0; background:rgba(4,6,9,.72); z-index:100; display:none;
+  align-items:flex-start; justify-content:center; padding-top:12vh; backdrop-filter:blur(2px);
+}
+#palette-overlay.open{display:flex;}
+#palette{
+  width:560px; max-width:92vw; background:var(--panel-2); border:1px solid #2a3548; border-radius:6px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6); overflow:hidden;
+}
+#palette-input{
+  width:100%; border:none; border-bottom:1px solid var(--border); background:transparent; color:var(--text);
+  padding:13px 14px; font-size:14px; outline:none;
+}
+#palette-list{max-height:340px; overflow-y:auto;}
+.palette-item{padding:9px 14px; font-size:12.5px; color:var(--text-dim); cursor:pointer; display:flex; justify-content:space-between;}
+.palette-item.sel{background:rgba(72,224,230,.1); color:var(--cyan);}
+.palette-item .k{font-family:var(--mono); font-size:9.5px; color:var(--text-faint);}
+
+/* toast */
+#toast{
+  position:fixed; bottom:16px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--panel-2); border:1px solid var(--border); padding:9px 16px; border-radius:6px;
+  font-size:12px; opacity:0; pointer-events:none; transition:.25s; z-index:200;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+/* footer note */
+footer.app-footer{
+  border-top:1px solid var(--border); padding:14px 18px; font-size:10.5px; color:var(--text-faint);
+  font-family:var(--mono); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;
+}
+
+/* mobile nav */
+#mobile-nav-toggle{display:none;}
+@media (max-width:880px){
+  nav#sidenav{
+    position:fixed; left:0; top:49px; bottom:0; z-index:50; transform:translateX(-100%);
+    transition:transform .2s ease; background:var(--bg-1); width:220px; height:calc(100vh - 49px);
+  }
+  nav#sidenav.open{transform:translateX(0); box-shadow:8px 0 30px rgba(0,0,0,.5);}
+  #mobile-nav-toggle{display:flex;}
+  .clock-block{display:none;}
+  #search-wrap{order:5; width:100%; max-width:none; flex-basis:100%;}
+  header#topbar{flex-wrap:wrap;}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+}
+</style>
+</head>
+<body>
+<div class="grid-overlay" aria-hidden="true"></div>
+<div id="shell">
+
+<header id="topbar">
+  <button id="mobile-nav-toggle" class="btn" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  <div class="brand">
+    <div class="brand-mark">RC</div>
+    <div class="brand-text">
+      <h1>ROBOTICS COMMAND</h1>
+      <div class="sub">Global Robotics Industry Intelligence</div>
+    </div>
+  </div>
+  <div class="topbar-status" id="system-status-pill">
+    <span class="dot pulse" id="status-dot"></span>
+    <span id="status-text">INITIALIZING</span>
+  </div>
+  <div id="search-wrap">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8993a3" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="global-search" placeholder="Search records… try topic:humanoid  source:arxiv  after:2026-08-01" autocomplete="off">
+    <span class="kbd-hint mono">/</span>
+  </div>
+  <div class="clock-block">
+    <div>LOCAL <b id="clock-local" class="mono">--:--:--</b></div>
+    <div>UTC <b id="clock-utc" class="mono">--:--:--</b></div>
+  </div>
+  <button class="btn" id="open-palette-btn" title="Command palette (Ctrl+K)">⌘K</button>
+</header>
+
+<div id="main-layout">
+  <nav id="sidenav" aria-label="Sections">
+    <div class="nav-group-label">Terminal</div>
+    <button class="nav-btn active" data-section="command">COMMAND <span class="count" id="nav-count-command"></span></button>
+    <button class="nav-btn" data-section="news">NEWS <span class="count" id="nav-count-news">0</span></button>
+    <button class="nav-btn" data-section="research">RESEARCH <span class="count" id="nav-count-research">0</span></button>
+    <button class="nav-btn" data-section="companies">COMPANIES <span class="count" id="nav-count-companies">0</span></button>
+    <button class="nav-btn" data-section="opensource">OPEN SOURCE <span class="count" id="nav-count-opensource">0</span></button>
+    <div class="nav-group-label">Intelligence</div>
+    <button class="nav-btn" data-section="trends">TREND RADAR</button>
+    <button class="nav-btn" data-section="global">GLOBAL MAP</button>
+    <button class="nav-btn" data-section="watchlist">WATCHLIST <span class="count" id="nav-count-watchlist">0</span></button>
+    <button class="nav-btn" data-section="queue">READING QUEUE <span class="count" id="nav-count-queue">0</span></button>
+    <div class="nav-group-label">System</div>
+    <button class="nav-btn" data-section="sources">SOURCE CONTROL</button>
+    <button class="nav-btn" data-section="system">SYSTEM LOG</button>
+  </nav>
+
+  <main id="content">
+
+    <!-- ============ COMMAND ============ -->
+    <section class="section active" id="section-command">
+      <div class="section-head">
+        <div>
+          <h2>MISSION BRIEF</h2>
+          <div class="desc">Synthesized from the freshest verified records currently in memory. Rule-based, not AI-generated.</div>
+        </div>
+        <div class="section-actions">
+          <button class="btn primary" id="refresh-all-btn">↻ REFRESH ALL</button>
+        </div>
+      </div>
+
+      <div class="metric-row" id="metric-row"></div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Top Developments</h3><span class="faint mono" id="brief-updated" style="font-size:10px;"></span></div>
+        <div class="panel-body tight" id="brief-list">
+          <div class="loading-row"><span class="spinner"></span> Awaiting first sync…</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head"><h3>Live Signal Mix</h3></div>
+          <div class="panel-body" id="signal-mix"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Source Health</h3><button class="btn" data-goto="sources" style="font-size:10px;">FULL VIEW →</button></div>
+          <div class="panel-body tight" id="mini-source-health"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ NEWS ============ -->
+    <section class="section" id="section-news">
+      <div class="section-head">
+        <div><h2>GLOBAL ROBOTICS FEED</h2><div class="desc">Multi-source aggregation via GDELT DOC 2.0 (CORS-open public news index). Includes funding/acquisition/deployment signals classified from headlines.</div></div>
+        <div class="section-actions"><button class="btn" data-refresh-source="gdelt">↻ REFRESH</button></div>
+      </div>
+      <div class="chip-row" id="news-time-filter"></div>
+      <div class="chip-row" id="news-cat-filter"></div>
+      <div class="panel"><div class="panel-body tight" id="news-list"></div></div>
+    </section>
+
+    <!-- ============ RESEARCH ============ -->
+    <section class="section" id="section-research">
+      <div class="section-head">
+        <div><h2>RESEARCH RADAR</h2><div class="desc">Live from arXiv (cs.RO / robotics query) and OpenAlex scholarly graph. Never fabricates citation counts.</div></div>
+        <div class="section-actions">
+          <select id="research-sort" class="mono" style="font-size:11px;">
+            <option value="newest">SORT: NEWEST</option>
+            <option value="citations">SORT: CITATIONS</option>
+            <option value="relevance">SORT: RELEVANCE</option>
+          </select>
+          <button class="btn" data-refresh-source="arxiv">↻ arXiv</button>
+          <button class="btn" data-refresh-source="openalex">↻ OpenAlex</button>
+        </div>
+      </div>
+      <div class="chip-row" id="research-time-filter"></div>
+      <div class="panel"><div class="panel-body tight" id="research-list"></div></div>
+    </section>
+
+    <!-- ============ COMPANIES ============ -->
+    <section class="section" id="section-companies">
+      <div class="section-head">
+        <div><h2>ROBOTICS COMPANY DIRECTORY</h2><div class="desc">Real entities pulled live from Wikidata (SPARQL: industry = robotics). Not a hardcoded list — search vocabulary is dynamic.</div></div>
+        <div class="section-actions"><button class="btn" data-refresh-source="wikidata">↻ REFRESH</button></div>
+      </div>
+      <div class="panel"><div class="panel-body tight" id="companies-list"></div></div>
+    </section>
+
+    <!-- ============ OPEN SOURCE ============ -->
+    <section class="section" id="section-opensource">
+      <div class="section-head">
+        <div><h2>ROS / OPEN ROBOTICS WATCH</h2><div class="desc">Live from the GitHub REST API — repositories tagged or matching robotics, ROS, manipulation, navigation and embodied-AI topics.</div></div>
+        <div class="section-actions"><button class="btn" data-refresh-source="github">↻ REFRESH</button></div>
+      </div>
+      <div class="panel"><div class="panel-body tight" id="github-list"></div></div>
+    </section>
+
+    <!-- ============ TRENDS ============ -->
+    <section class="section" id="section-trends">
+      <div class="section-head">
+        <div><h2>TREND RADAR</h2><div class="desc">Keyword mention frequency computed locally from every record currently retrieved — not an external analytics service.</div></div>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>Mention Frequency — Current Dataset</h3></div><div class="panel-body" id="trend-body"></div></div>
+    </section>
+
+    <!-- ============ GLOBAL ============ -->
+    <section class="section" id="section-global">
+      <div class="section-head">
+        <div><h2>GLOBAL ACTIVITY MAP</h2><div class="desc">Country-level mention counts derived from GDELT source-country tags and OpenAlex institution countries. Not a market-size claim.</div></div>
+      </div>
+      <div class="panel"><div class="panel-body" id="global-body"></div></div>
+    </section>
+
+    <!-- ============ WATCHLIST ============ -->
+    <section class="section" id="section-watchlist">
+      <div class="section-head">
+        <div><h2>COMPANY / TOPIC WATCHLIST</h2><div class="desc">Stored locally in this browser only. Matching records across all sources are highlighted here.</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-body">
+          <div class="form-row">
+            <input type="text" id="watch-input" placeholder="company, technology, keyword…" style="flex:1;">
+            <button class="btn primary" id="watch-add-btn">+ ADD WATCH</button>
+          </div>
+        </div>
+        <div class="panel-body tight" id="watch-terms"></div>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>Matching Records</h3></div><div class="panel-body tight" id="watch-matches"></div></div>
+    </section>
+
+    <!-- ============ QUEUE ============ -->
+    <section class="section" id="section-queue">
+      <div class="section-head"><div><h2>INTELLIGENCE QUEUE &amp; BOOKMARKS</h2><div class="desc">Saved locally. Nothing here is sent anywhere.</div></div></div>
+      <div class="panel"><div class="panel-body tight" id="queue-list"></div></div>
+    </section>
+
+    <!-- ============ SOURCES ============ -->
+    <section class="section" id="section-sources">
+      <div class="section-head">
+        <div><h2>SOURCE CONTROL CENTER</h2><div class="desc">Every data source this terminal is capable of using, and its real current status.</div></div>
+        <div class="section-actions">
+          <button class="btn" id="export-json-btn">EXPORT JSON</button>
+          <button class="btn" id="export-csv-btn">EXPORT CSV</button>
+        </div>
+      </div>
+      <div class="panel"><div class="table-wrap"><table id="source-table">
+        <thead><tr><th>Source</th><th>Category</th><th>Status</th><th>Last Fetch</th><th>Latency</th><th>Records</th><th>Refresh</th><th></th></tr></thead>
+        <tbody id="source-table-body"></tbody>
+      </table></div></div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>API Config — optional, stored locally in this browser</h3></div>
+        <div class="panel-body" id="api-config-body"></div>
+      </div>
+    </section>
+
+    <!-- ============ SYSTEM ============ -->
+    <section class="section" id="section-system">
+      <div class="section-head"><div><h2>SYSTEM LOG</h2><div class="desc">Real application events only — nothing here is simulated.</div></div>
+        <div class="section-actions"><button class="btn" id="clear-cache-btn">CLEAR CACHE</button></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-head"><h3>Event Log</h3></div><div class="panel-body"><div class="terminal" id="system-log"></div></div></div>
+        <div class="panel"><div class="panel-head"><h3>Error Log</h3></div><div class="panel-body"><div class="terminal" id="error-log"></div></div></div>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>Environment</h3></div><div class="panel-body" id="env-info"></div></div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="app-footer">
+  <span>ROBOTICS COMMAND · browser-native · no backend · no database · all data fetched client-side from public sources</span>
+  <span>Keyboard: <b>/</b> search · <b>Ctrl+K</b> palette · <b>R</b> refresh all</span>
+</footer>
+</div>
+
+<div id="palette-overlay">
+  <div id="palette">
+    <input id="palette-input" type="text" placeholder="Type a command…" autocomplete="off">
+    <div id="palette-list"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   CONFIGURATION
+   ============================================================ */
+const CATEGORY_KEYWORDS = {
+  HUMANOID:      ["humanoid","biped","walking robot","general purpose robot","human-form","dexterous hand","bipedal"],
+  WAREHOUSE:     ["warehouse","fulfillment","logistics robot","picking robot","sorting robot","amr","goods-to-person"],
+  INDUSTRIAL:    ["factory","manufacturing robot","cobot","industrial arm","industrial automation","assembly line robot"],
+  AUTONOMY:      ["autonomous vehicle","self-driving","drone","autonomous navigation","autonomous mobile","uav","auv"],
+  EMBODIED_AI:   ["embodied","vision-language-action","vla","world model","robot foundation model","robot learning","imitation learning","sim-to-real"],
+  RESEARCH:      ["paper","arxiv","study","research","dataset","benchmark"],
+  FUNDING:       ["raises","funding round","series a","series b","series c","seed round","venture","investment","raised $"],
+  ACQUISITION:   ["acquires","acquisition","acquired","merger","buys robotics","to acquire"],
+  DEPLOYMENT:    ["deploys","deployment","pilot program","rolls out","fleet launch","goes live","in production"],
+  MANUFACTURING: ["production line","manufacturing plant","fabrication","mass production"],
+  POLICY:        ["regulation","policy","government program","standards body","safety regulation"],
+  OPEN_SOURCE:   ["github","open-source","open source release","repository"]
+};
+const CATEGORY_COLOR = {
+  HUMANOID:"cyan", WAREHOUSE:"blue", INDUSTRIAL:"text", AUTONOMY:"violet", EMBODIED_AI:"violet",
+  RESEARCH:"research", FUNDING:"green", ACQUISITION:"amber", DEPLOYMENT:"green",
+  MANUFACTURING:"text", POLICY:"blue", OPEN_SOURCE:"cyan", GENERAL:"text"
+};
+
+const SOURCES = {
+  gdelt: {
+    name:"GDELT DOC 2.0", category:"News / Events", ttlMs:20*60*1000, timeoutMs:15000,
+    note:"Global news article index. CORS explicitly enabled (ACAO: *) by the GDELT Project.",
+    corsOk:true
+  },
+  arxiv: {
+    name:"arXiv API", category:"Research", ttlMs:45*60*1000, timeoutMs:15000,
+    note:"Preprint metadata for cs.RO and related categories. Atom XML, public, no key required.",
+    corsOk:true
+  },
+  openalex: {
+    name:"OpenAlex", category:"Research", ttlMs:45*60*1000, timeoutMs:15000,
+    note:"Scholarly works graph. As of Feb 2026, OpenAlex requires a free api_key on every request — enter yours in API CONFIG below.",
+    corsOk:true, requiresKey:"openalexKey"
+  },
+  github: {
+    name:"GitHub REST API", category:"Open Source", ttlMs:45*60*1000, timeoutMs:15000,
+    note:"Repository search. Unauthenticated: 60 req/hr. Add a token in API CONFIG for 5,000 req/hr.",
+    corsOk:true, requiresKey:false, optionalKey:"githubToken"
+  },
+  wikidata: {
+    name:"Wikidata SPARQL", category:"Open Knowledge", ttlMs:24*60*60*1000, timeoutMs:20000,
+    note:"Entity graph query for organizations whose industry is robotics. Public, CC0, no key required.",
+    corsOk:true
+  },
+  sec: {
+    name:"SEC EDGAR", category:"Corporate Filings", ttlMs:0, timeoutMs:0,
+    note:"EDGAR full-text search does not send permissive CORS headers to arbitrary browser origins, so this terminal cannot fetch it directly client-side. Use the source link to search EDGAR manually.",
+    corsOk:false, manualUrl:"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany"
+  },
+  patentsview: {
+    name:"USPTO PatentsView", category:"Patents", ttlMs:0, timeoutMs:0,
+    note:"PatentsView's public API requires a registered API key and is not reliably CORS-open for arbitrary browser origins. Shown for transparency; not fetched automatically.",
+    corsOk:false, manualUrl:"https://search.patentsview.org/"
+  }
+};
+
+const REFRESH_LABEL = {gdelt:"20 min", arxiv:"45 min", openalex:"45 min", github:"45 min", wikidata:"24 hr", sec:"—", patentsview:"—"};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  records: [],                 // all normalized, deduped records
+  byId: new Map(),
+  sourceStatus: {},             // sourceKey -> {status, lastFetch, latency, count, error}
+  currentSection: "command",
+  timeFilter: "30D",
+  newsCat: "ALL",
+  researchSort: "newest",
+  searchQuery: "",
+  logs: [],
+  errors: [],
+};
+
+for (const k in SOURCES) state.sourceStatus[k] = {status:"idle", lastFetch:null, latency:null, count:0, error:null, cached:false};
+
+/* ============================================================
+   STORAGE
+   ============================================================ */
+const LS = {
+  get(key, fallback){ try{ const v = localStorage.getItem(key); return v===null? fallback : JSON.parse(v);}catch(e){ return fallback; } },
+  set(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); return true; }catch(e){ return false; } },
+};
+const KEYS = {watchlist:"rc_watchlist", bookmarks:"rc_bookmarks", apikeys:"rc_apikeys", cache:(s)=>"rc_cache_"+s};
+
+function getApiKeys(){ return LS.get(KEYS.apikeys, {}); }
+function setApiKey(name, val){ const k = getApiKeys(); k[name]=val; LS.set(KEYS.apikeys,k); }
+
+function readCache(sourceKey){
+  const c = LS.get(KEYS.cache(sourceKey), null);
+  if(!c) return null;
+  return c; // {records, ts}
+}
+function writeCache(sourceKey, records){
+  LS.set(KEYS.cache(sourceKey), {records, ts: Date.now()});
+}
+
+/* ============================================================
+   LOGGING
+   ============================================================ */
+function nowTs(){
+  const d = new Date();
+  return d.toTimeString().slice(0,8);
+}
+function log(msg, level){
+  level = level || "info";
+  const entry = {ts: nowTs(), msg, level};
+  state.logs.push(entry);
+  if(state.logs.length>300) state.logs.shift();
+  renderSystemLog();
+}
+function logErr(source, status, action){
+  const entry = {ts: nowTs(), source, status, action};
+  state.errors.push(entry);
+  if(state.errors.length>200) state.errors.shift();
+  renderErrorLog();
+}
+
+/* ============================================================
+   FETCH HELPERS
+   ============================================================ */
+function fetchWithTimeout(url, opts, timeoutMs){
+  const controller = new AbortController();
+  const id = setTimeout(()=>controller.abort(), timeoutMs || 15000);
+  return fetch(url, Object.assign({}, opts, {signal: controller.signal}))
+    .finally(()=>clearTimeout(id));
+}
+
+async function fetchJSON(url, opts, timeoutMs){
+  const res = await fetchWithTimeout(url, opts, timeoutMs);
+  if(!res.ok){ const e = new Error("HTTP "+res.status); e.httpStatus = res.status; throw e; }
+  const text = await res.text();
+  try{ return JSON.parse(text); }
+  catch(e){ throw new Error("Malformed JSON response"); }
+}
+
+async function fetchText(url, opts, timeoutMs){
+  const res = await fetchWithTimeout(url, opts, timeoutMs);
+  if(!res.ok){ const e = new Error("HTTP "+res.status); e.httpStatus=res.status; throw e; }
+  return res.text();
+}
+
+function escapeHTML(str){
+  if(str===undefined || str===null) return "";
+  return String(str).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+/* ============================================================
+   NORMALIZATION
+   ============================================================ */
+function makeRecord(fields){
+  // common schema
+  return {
+    id: fields.id,
+    title: fields.title || "(untitled)",
+    summary: fields.summary || "",
+    source: fields.source,
+    sourceType: fields.sourceType || "COMMUNITY", // PRIMARY / RESEARCH / GOVERNMENT / COMPANY / OPEN DATA / SECONDARY / COMMUNITY
+    publishedAt: fields.publishedAt || null,
+    url: fields.url || null,
+    category: fields.category || [],
+    entities: fields.entities || [],
+    geography: fields.geography || null,
+    extra: fields.extra || {},
+    rawSource: fields.source,
+    _sources: [fields.source],
+    confidence: "SINGLE SOURCE"
+  };
+}
+
+/* ============================================================
+   CLASSIFICATION (rule-based, transparent)
+   ============================================================ */
+function classify(text){
+  const t = (text||"").toLowerCase();
+  const hits = [];
+  for(const cat in CATEGORY_KEYWORDS){
+    let score = 0;
+    for(const kw of CATEGORY_KEYWORDS[cat]){
+      if(t.indexOf(kw)!==-1) score += kw.split(" ").length; // longer phrase = stronger signal
+    }
+    if(score>0) hits.push([cat,score]);
+  }
+  hits.sort((a,b)=>b[1]-a[1]);
+  return hits.length? hits.map(h=>h[0]) : ["GENERAL"];
+}
+
+/* ============================================================
+   RANKING / RELEVANCE
+   ============================================================ */
+const SOURCE_QUALITY_SCORE = {PRIMARY:5, RESEARCH:4, GOVERNMENT:5, COMPANY:4, "OPEN DATA":3, SECONDARY:2, COMMUNITY:2};
+
+function relevance(rec){
+  let score = 0;
+  // recency
+  if(rec.publishedAt){
+    const ageDays = (Date.now() - new Date(rec.publishedAt).getTime())/86400000;
+    score += Math.max(0, 40 - Math.min(40, ageDays)); // up to 40 pts, decays over 40 days
+  }
+  // keyword density (category hit count)
+  score += Math.min(20, (rec.category.length||0)*7);
+  // source quality
+  score += (SOURCE_QUALITY_SCORE[rec.sourceType]||2) * 6;
+  // corroboration
+  score += Math.min(15, ((rec._sources && rec._sources.length)||1 - 1) * 15);
+  return Math.round(Math.min(100, score));
+}
+
+/* ============================================================
+   DEDUPLICATION
+   ============================================================ */
+function normTitle(t){
+  return (t||"").toLowerCase().replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim();
+}
+function titleSimilarity(a,b){
+  const wa = new Set(normTitle(a).split(" ").filter(w=>w.length>3));
+  const wb = new Set(normTitle(b).split(" ").filter(w=>w.length>3));
+  if(wa.size===0 || wb.size===0) return 0;
+  let inter=0; wa.forEach(w=>{ if(wb.has(w)) inter++; });
+  return inter / Math.min(wa.size, wb.size);
+}
+
+function integrateRecords(newRecords){
+  for(const rec of newRecords){
+    rec.category = classify(rec.title + " " + rec.summary);
+    let merged = false;
+    for(const existing of state.records){
+      if(existing.url && rec.url && existing.url === rec.url){ mergeInto(existing, rec); merged=true; break; }
+      if(titleSimilarity(existing.title, rec.title) > 0.72){ mergeInto(existing, rec); merged=true; break; }
+    }
+    if(!merged){
+      state.byId.set(rec.id, rec);
+      state.records.push(rec);
+    }
+  }
+  state.records.sort((a,b)=> (new Date(b.publishedAt||0)) - (new Date(a.publishedAt||0)) );
+}
+function mergeInto(existing, incoming){
+  if(!existing._sources.includes(incoming.source)) existing._sources.push(incoming.source);
+  existing.confidence = existing._sources.length>1 ? "CORROBORATED" : "SINGLE SOURCE";
+  if(existing.sourceType!=="PRIMARY" && incoming.sourceType==="PRIMARY"){
+    existing.confidence = "PRIMARY SOURCE CONFIRMED"; existing.sourceType="PRIMARY";
+  }
+}
+
+/* ============================================================
+   SOURCE ADAPTERS
+   ============================================================ */
+async function adapterGDELT(){
+  const query = encodeURIComponent('robot OR robotics OR "humanoid robot" OR "warehouse automation" OR "industrial automation"');
+  const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${query}&mode=artlist&maxrecords=75&sort=datedesc&format=json`;
+  const data = await fetchJSON(url, {}, SOURCES.gdelt.timeoutMs);
+  const arts = (data && data.articles) || [];
+  return arts.map((a,i)=>{
+    const pub = a.seendate ? parseGdeltDate(a.seendate) : null;
+    return makeRecord({
+      id: "gdelt_"+(a.url||i)+"_"+i,
+      title: a.title,
+      summary: a.domain ? ("Reported by "+a.domain+(a.sourcecountry? " ("+a.sourcecountry+")":"")) : "",
+      source: "GDELT",
+      sourceType: "SECONDARY",
+      publishedAt: pub,
+      url: a.url,
+      geography: a.sourcecountry || null,
+      extra: {domain:a.domain}
+    });
+  });
+}
+function parseGdeltDate(s){
+  // format YYYYMMDDTHHMMSSZ
+  if(!/^\d{8}T\d{6}Z$/.test(s)) return null;
+  const iso = `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}T${s.slice(9,11)}:${s.slice(11,13)}:${s.slice(13,15)}Z`;
+  return iso;
+}
+
+async function adapterArxiv(){
+  const q = encodeURIComponent('cat:cs.RO AND (abs:robot OR abs:manipulation OR abs:humanoid OR abs:locomotion OR abs:"embodied")');
+  const url = `https://export.arxiv.org/api/query?search_query=${q}&start=0&max_results=50&sortBy=submittedDate&sortOrder=descending`;
+  const xmlText = await fetchText(url, {}, SOURCES.arxiv.timeoutMs);
+  const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+  if(doc.querySelector("parsererror")) throw new Error("arXiv feed parse error");
+  const entries = Array.from(doc.getElementsByTagName("entry"));
+  return entries.map(e=>{
+    const id = getText(e,"id");
+    const title = (getText(e,"title")||"").replace(/\s+/g," ").trim();
+    const summary = (getText(e,"summary")||"").replace(/\s+/g," ").trim().slice(0,320);
+    const published = getText(e,"published");
+    const authors = Array.from(e.getElementsByTagName("author")).map(a=>getText(a,"name")).filter(Boolean);
+    return makeRecord({
+      id: "arxiv_"+id,
+      title, summary,
+      source:"arXiv", sourceType:"RESEARCH",
+      publishedAt: published,
+      url: id,
+      entities: authors.slice(0,6),
+      extra: {authors}
+    });
+  });
+}
+function getText(el, tag){
+  const node = el.getElementsByTagName(tag)[0];
+  return node ? node.textContent : null;
+}
+
+async function adapterOpenAlex(){
+  const keys = getApiKeys();
+  if(!keys.openalexKey){
+    const e = new Error("OpenAlex now requires a free api_key (added Feb 2026). Add one in SOURCES → API CONFIG.");
+    e.needsKey = true; throw e;
+  }
+  const url = `https://api.openalex.org/works?search=${encodeURIComponent("robotics OR humanoid robot OR robot manipulation OR embodied AI robot learning")}&sort=publication_date:desc&per_page=40&api_key=${encodeURIComponent(keys.openalexKey)}`;
+  const data = await fetchJSON(url, {}, SOURCES.openalex.timeoutMs);
+  const results = data.results || [];
+  return results.map(w=>{
+    const authors = (w.authorships||[]).map(a=>a.author && a.author.display_name).filter(Boolean);
+    return makeRecord({
+      id: "openalex_"+w.id,
+      title: w.display_name || w.title,
+      summary: (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) ?
+               ("Published in "+w.primary_location.source.display_name) : "",
+      source:"OpenAlex", sourceType:"RESEARCH",
+      publishedAt: w.publication_date,
+      url: (w.primary_location && w.primary_location.landing_page_url) || w.id,
+      entities: authors.slice(0,6),
+      extra: { citations: w.cited_by_count, oa: w.open_access && w.open_access.is_oa, doi: w.doi }
+    });
+  });
+}
+
+async function adapterGitHub(){
+  const keys = getApiKeys();
+  const headers = {"Accept":"application/vnd.github+json"};
+  if(keys.githubToken) headers["Authorization"] = "Bearer "+keys.githubToken;
+  const q = encodeURIComponent('robotics OR "robot learning" OR ROS2 OR "robot manipulation" in:name,description,topics pushed:>2025-01-01');
+  const url = `https://api.github.com/search/repositories?q=${q}&sort=updated&order=desc&per_page=40`;
+  const data = await fetchJSON(url, {headers}, SOURCES.github.timeoutMs);
+  const items = data.items || [];
+  return items.map(r=>makeRecord({
+    id: "github_"+r.id,
+    title: r.full_name,
+    summary: r.description || "",
+    source:"GitHub", sourceType:"OPEN DATA",
+    publishedAt: r.pushed_at,
+    url: r.html_url,
+    entities: r.topics||[],
+    extra: {stars:r.stargazers_count, forks:r.forks_count, language:r.language}
+  }));
+}
+
+async function adapterWikidata(){
+  const sparql = `
+    SELECT ?company ?companyLabel ?countryLabel ?inception ?website WHERE {
+      ?company wdt:P452 wd:Q170978.
+      OPTIONAL { ?company wdt:P17 ?country. }
+      OPTIONAL { ?company wdt:P571 ?inception. }
+      OPTIONAL { ?company wdt:P856 ?website. }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+    } LIMIT 150`;
+  const url = "https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(sparql);
+  const data = await fetchJSON(url, {headers:{"Accept":"application/sparql-results+json"}}, SOURCES.wikidata.timeoutMs);
+  const rows = (data.results && data.results.bindings) || [];
+  const seen = new Set();
+  const out = [];
+  for(const row of rows){
+    const name = row.companyLabel && row.companyLabel.value;
+    if(!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push(makeRecord({
+      id: "wikidata_"+(row.company && row.company.value),
+      title: name,
+      summary: [row.countryLabel && row.countryLabel.value, row.inception && row.inception.value ? row.inception.value.slice(0,4):null].filter(Boolean).join(" · "),
+      source:"Wikidata", sourceType:"OPEN DATA",
+      publishedAt: null,
+      url: (row.website && row.website.value) || (row.company && row.company.value),
+      geography: row.countryLabel && row.countryLabel.value,
+      extra: {}
+    }));
+  }
+  return out;
+}
+
+const ADAPTERS = {gdelt:adapterGDELT, arxiv:adapterArxiv, openalex:adapterOpenAlex, github:adapterGitHub, wikidata:adapterWikidata};
+
+/* ============================================================
+   SOURCE RUN / HEALTH
+   ============================================================ */
+async function runSource(key){
+  const cfg = SOURCES[key];
+  const st = state.sourceStatus[key];
+  if(cfg.corsOk===false){
+    st.status="unavailable"; st.error="Not browser-fetchable — see Source Control for detail";
+    log(cfg.name.toUpperCase()+" — BROWSER ACCESS BLOCKED (CORS / auth)","warn");
+    renderSourceTable(); return;
+  }
+  st.status="loading"; renderSourceTable();
+  const startedAt = performance.now();
+  try{
+    const records = await ADAPTERS[key]();
+    const latency = Math.round(performance.now()-startedAt);
+    st.status="live"; st.lastFetch=Date.now(); st.latency=latency; st.count=records.length; st.error=null; st.cached=false;
+    writeCache(key, records.map(r=>({...r, _sources:[...r._sources]})));
+    integrateRecords(records);
+    log(cfg.name.toUpperCase()+" ONLINE — "+records.length+" records in "+latency+"ms","ok");
+    afterDataChange();
+  }catch(err){
+    const latency = Math.round(performance.now()-startedAt);
+    const cache = readCache(key);
+    if(cache && cache.records && cache.records.length){
+      st.status="stale"; st.lastFetch=cache.ts; st.latency=latency; st.count=cache.records.length; st.error=err.message; st.cached=true;
+      integrateRecords(cache.records);
+      log(cfg.name.toUpperCase()+" — live request failed, showing STALE CACHE ("+timeAgo(cache.ts)+")","warn");
+      afterDataChange();
+    } else {
+      st.status = err.needsKey ? "needs-key" : (err.name==="AbortError" ? "timeout" : "error");
+      st.error = err.message; st.count=0;
+      log(cfg.name.toUpperCase()+" — "+(err.message||"request failed"),"err");
+    }
+    logErr(cfg.name, st.status, err.message);
+  }
+  renderSourceTable();
+  renderMissionMetrics();
+}
+
+async function refreshAll(){
+  log("REFRESH ALL — dispatching parallel requests to all enabled sources","info");
+  const keys = Object.keys(SOURCES).filter(k=>SOURCES[k].corsOk!==false);
+  await Promise.allSettled(keys.map(runSource));
+  log("REFRESH ALL — cycle complete","ok");
+  renderAllSections();
+}
+
+function timeAgo(ts){
+  if(!ts) return "never";
+  const s = Math.floor((Date.now()-ts)/1000);
+  if(s<60) return s+"s ago";
+  if(s<3600) return Math.floor(s/60)+"m ago";
+  if(s<86400) return Math.floor(s/3600)+"h ago";
+  return Math.floor(s/86400)+"d ago";
+}
+
+/* ============================================================
+   TREND ENGINE
+   ============================================================ */
+function computeTrends(){
+  const now = Date.now();
+  const windows = {"7d":7*86400000, "30d":30*86400000};
+  const terms = {};
+  Object.keys(CATEGORY_KEYWORDS).forEach(cat=>{ CATEGORY_KEYWORDS[cat].forEach(kw=>{ terms[kw]=terms[kw]||{"7d":0,"30d":0}; }); });
+  for(const rec of state.records){
+    const text = (rec.title+" "+rec.summary).toLowerCase();
+    const age = rec.publishedAt ? now-new Date(rec.publishedAt).getTime() : Infinity;
+    for(const kw in terms){
+      if(text.indexOf(kw)===-1) continue;
+      if(age<=windows["7d"]) terms[kw]["7d"]++;
+      if(age<=windows["30d"]) terms[kw]["30d"]++;
+    }
+  }
+  return Object.entries(terms)
+    .map(([kw,v])=>({kw, d7:v["7d"], d30:v["30d"]}))
+    .filter(t=>t.d30>0)
+    .sort((a,b)=> b.d30-a.d30);
+}
+
+/* ============================================================
+   RENDERING — UTIL
+   ============================================================ */
+function statusBadge(status){
+  const map = {
+    live:["LIVE","badge-live"], stale:["STALE CACHE","badge-cached"], loading:["LOADING","badge-cached"],
+    error:["ERROR","badge-error"], timeout:["TIMEOUT","badge-error"], unavailable:["SOURCE UNAVAILABLE","badge-unavailable"],
+    "needs-key":["KEY REQUIRED","badge-cors"], idle:["IDLE","badge-unavailable"]
+  };
+  const [label,cls] = map[status]||["UNKNOWN","badge-unavailable"];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+function catTags(cats){
+  return (cats||[]).slice(0,3).map(c=>`<span class="cat-tag">${c.replace("_"," ")}</span>`).join(" ");
+}
+function sourceTypeBadge(t){
+  const cls = t==="PRIMARY"?"badge-primary": t==="RESEARCH"?"badge-research": t==="GOVERNMENT"?"badge-primary":"badge-unavailable";
+  return `<span class="badge ${cls}">${t}</span>`;
+}
+function withinTimeFilter(rec, filter){
+  if(filter==="ALL" || !rec.publishedAt) return filter==="ALL" ? true : !rec.publishedAt ? false : true;
+  const days = {"24H":1,"7D":7,"30D":30,"90D":90,"1Y":365}[filter];
+  if(!days) return true;
+  const age = (Date.now()-new Date(rec.publishedAt).getTime())/86400000;
+  return age<=days;
+}
+function matchesSearch(rec, q){
+  if(!q) return true;
+  q = q.trim();
+  const opMatch = q.match(/^(source|category|topic|type|country):(\S+)$/i);
+  const afterMatch = q.match(/after:(\d{4}-\d{2}-\d{2})/i);
+  const beforeMatch = q.match(/before:(\d{4}-\d{2}-\d{2})/i);
+  let text = q.replace(/(source|category|topic|type|country):\S+/gi,"").replace(/(after|before):\d{4}-\d{2}-\d{2}/gi,"").trim().toLowerCase();
+  if(opMatch){
+    const [,field,val] = opMatch;
+    const v = val.toLowerCase();
+    if(field==="source" && !(rec.source||"").toLowerCase().includes(v)) return false;
+    if((field==="category"||field==="topic") && !rec.category.some(c=>c.toLowerCase().includes(v))) return false;
+    if(field==="type" && !(rec.sourceType||"").toLowerCase().includes(v)) return false;
+    if(field==="country" && !(rec.geography||"").toLowerCase().includes(v)) return false;
+  }
+  if(afterMatch && rec.publishedAt && new Date(rec.publishedAt) < new Date(afterMatch[1])) return false;
+  if(beforeMatch && rec.publishedAt && new Date(rec.publishedAt) > new Date(beforeMatch[1])) return false;
+  if(text){
+    const hay = (rec.title+" "+rec.summary+" "+(rec.entities||[]).join(" ")).toLowerCase();
+    if(!hay.includes(text)) return false;
+  }
+  return true;
+}
+
+function recordRowHTML(rec){
+  const rel = relevance(rec);
+  const time = rec.publishedAt ? relTime(rec.publishedAt) : "undated";
+  const corrob = rec._sources.length>1 ? `<span class="corrob">${rec._sources.length} SOURCES</span>` : `<span class="faint">SINGLE SOURCE</span>`;
+  return `<div class="record" data-id="${escapeHTML(rec.id)}">
+    <div class="record-top">
+      ${sourceTypeBadge(rec.sourceType)}
+      ${catTags(rec.category)}
+      <span class="relscore mono" style="font-size:10px;">REL ${rel}</span>
+    </div>
+    <div class="record-title">${rec.url? `<a href="${escapeHTML(rec.url)}" target="_blank" rel="noopener">${escapeHTML(rec.title)}</a>` : escapeHTML(rec.title)}</div>
+    ${rec.summary? `<div class="record-summary">${escapeHTML(rec.summary)}</div>`:""}
+    <div class="record-meta">
+      <span class="src">${escapeHTML(rec.source)}</span>
+      <span>${time}</span>
+      ${rec.geography? `<span>${escapeHTML(rec.geography)}</span>`:""}
+      ${corrob}
+      <button class="btn" style="padding:2px 7px;font-size:9.5px;" data-bookmark="${escapeHTML(rec.id)}">☆ SAVE</button>
+      ${rec.url? `<a href="${escapeHTML(rec.url)}" target="_blank" rel="noopener" style="font-size:9.5px;">OPEN SOURCE →</a>`:""}
+    </div>
+  </div>`;
+}
+function relTime(iso){
+  const ms = Date.now()-new Date(iso).getTime();
+  const h = ms/3600000;
+  if(h<1) return Math.round(h*60)+" min ago";
+  if(h<24) return Math.round(h)+" hr ago";
+  return Math.round(h/24)+" d ago";
+}
+
+function emptyState(msg, sub){
+  return `<div class="empty-state"><div class="t">${escapeHTML(msg)}</div><div>${escapeHTML(sub||"")}</div></div>`;
+}
+function errorState(msg, sub){
+  return `<div class="error-state"><div class="t">${escapeHTML(msg)}</div><div>${escapeHTML(sub||"")}</div></div>`;
+}
+
+/* ============================================================
+   RENDER — SECTIONS
+   ============================================================ */
+function renderNews(){
+  const timeChips = ["24H","7D","30D","90D","1Y","ALL"];
+  document.getElementById("news-time-filter").innerHTML = timeChips.map(t=>
+    `<button class="chip ${state.timeFilter===t?'active':''}" data-timefilter="${t}">${t}</button>`).join("");
+  const cats = ["ALL","HUMANOID","INDUSTRIAL","WAREHOUSE","AUTONOMY","EMBODIED_AI","FUNDING","ACQUISITION","DEPLOYMENT","POLICY"];
+  document.getElementById("news-cat-filter").innerHTML = cats.map(c=>
+    `<button class="chip ${state.newsCat===c?'active':''}" data-newscat="${c}">${c.replace("_"," ")}</button>`).join("");
+
+  let items = state.records.filter(r=>r.source==="GDELT");
+  const st = state.sourceStatus.gdelt;
+  if(st.status==="idle"||st.status==="loading"){
+    document.getElementById("news-list").innerHTML = `<div class="loading-row"><span class="spinner"></span> Fetching GDELT DOC 2.0…</div>`;
+    return;
+  }
+  items = items.filter(r=>withinTimeFilter(r,state.timeFilter));
+  if(state.newsCat!=="ALL") items = items.filter(r=>r.category.includes(state.newsCat));
+  if(state.searchQuery) items = items.filter(r=>matchesSearch(r, state.searchQuery));
+  if(!items.length){
+    document.getElementById("news-list").innerHTML = (st.status==="error"||st.status==="timeout")
+      ? errorState("SOURCE DEGRADED", (st.error||"Request failed")+". "+(st.cached?"":"No cached data available."))
+      : emptyState("NO VERIFIED EVENTS","The selected filters returned no records from the currently available public sources. Try expanding the time range.");
+    return;
+  }
+  document.getElementById("news-list").innerHTML = items.slice(0,120).map(recordRowHTML).join("");
+}
+
+function renderResearch(){
+  const timeChips = ["7D","30D","90D","1Y","ALL"];
+  document.getElementById("research-time-filter").innerHTML = timeChips.map(t=>
+    `<button class="chip ${state.timeFilter===t?'active':''}" data-timefilter="${t}">${t}</button>`).join("");
+  let items = state.records.filter(r=>r.source==="arXiv"||r.source==="OpenAlex");
+  items = items.filter(r=>withinTimeFilter(r,state.timeFilter));
+  if(state.searchQuery) items = items.filter(r=>matchesSearch(r,state.searchQuery));
+  const sort = document.getElementById("research-sort").value;
+  if(sort==="citations") items = items.slice().sort((a,b)=>(b.extra.citations||0)-(a.extra.citations||0));
+  else if(sort==="relevance") items = items.slice().sort((a,b)=>relevance(b)-relevance(a));
+  const arxivSt = state.sourceStatus.arxiv, oaSt = state.sourceStatus.openalex;
+  if(!items.length){
+    if(arxivSt.status==="idle" && oaSt.status==="idle"){
+      document.getElementById("research-list").innerHTML = `<div class="loading-row"><span class="spinner"></span> Fetching arXiv &amp; OpenAlex…</div>`;
+    } else if(oaSt.status==="needs-key" && arxivSt.status!=="live"){
+      document.getElementById("research-list").innerHTML = errorState("OPENALEX KEY REQUIRED","Add a free OpenAlex api_key in Sources → API Config. arXiv also returned no matching records for the current filter.");
+    } else {
+      document.getElementById("research-list").innerHTML = emptyState("NO VERIFIED RECORDS","Try widening the time range or check Source Control for status.");
+    }
+    return;
+  }
+  let html = "";
+  if(sort==="citations"){
+    html = items.map(r=>{
+      const base = recordRowHTML(r);
+      return r.source==="OpenAlex" ? base.replace('</div>\n    <div class="record-meta">', `</div>\n    <div class="record-meta">`) : base;
+    }).join("");
+  } else html = items.map(recordRowHTML).join("");
+  document.getElementById("research-list").innerHTML = html;
+}
+
+function renderCompanies(){
+  let items = state.records.filter(r=>r.source==="Wikidata");
+  if(state.searchQuery) items = items.filter(r=>matchesSearch(r,state.searchQuery));
+  const st = state.sourceStatus.wikidata;
+  if(!items.length){
+    document.getElementById("companies-list").innerHTML = (st.status==="idle"||st.status==="loading")
+      ? `<div class="loading-row"><span class="spinner"></span> Querying Wikidata…</div>`
+      : (st.status==="error"? errorState("SOURCE DEGRADED", st.error) : emptyState("NO RESULTS","No robotics-industry entities matched."));
+    return;
+  }
+  const watch = new Set(LS.get(KEYS.watchlist, []));
+  document.getElementById("companies-list").innerHTML = items.map(rec=>{
+    const isWatched = watch.has(rec.title);
+    return `<div class="record">
+      <div class="record-top">${sourceTypeBadge(rec.sourceType)}<span class="cat-tag">COMPANY</span></div>
+      <div class="record-title">${rec.url? `<a href="${escapeHTML(rec.url)}" target="_blank" rel="noopener">${escapeHTML(rec.title)}</a>`:escapeHTML(rec.title)}</div>
+      ${rec.summary? `<div class="record-summary">${escapeHTML(rec.summary)}</div>`:""}
+      <div class="record-meta"><span class="src">Wikidata</span>
+        <button class="btn" style="padding:2px 7px;font-size:9.5px;" data-watch-company="${escapeHTML(rec.title)}">${isWatched? "✓ WATCHING":"+ WATCH"}</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderGitHub(){
+  let items = state.records.filter(r=>r.source==="GitHub");
+  if(state.searchQuery) items = items.filter(r=>matchesSearch(r,state.searchQuery));
+  const st = state.sourceStatus.github;
+  if(!items.length){
+    document.getElementById("github-list").innerHTML = (st.status==="idle"||st.status==="loading")
+      ? `<div class="loading-row"><span class="spinner"></span> Querying GitHub…</div>`
+      : (st.status==="error"? errorState("SOURCE DEGRADED", st.error): emptyState("NO RESULTS","No matching repositories."));
+    return;
+  }
+  document.getElementById("github-list").innerHTML = items.map(rec=>`
+    <div class="record">
+      <div class="record-top"><span class="badge badge-unavailable">OPEN SOURCE</span>${catTags(rec.category)}</div>
+      <div class="record-title"><a href="${escapeHTML(rec.url)}" target="_blank" rel="noopener">${escapeHTML(rec.title)}</a></div>
+      ${rec.summary? `<div class="record-summary">${escapeHTML(rec.summary)}</div>`:""}
+      <div class="record-meta">
+        <span>★ ${rec.extra.stars ?? 0}</span><span>⑂ ${rec.extra.forks ?? 0}</span>
+        ${rec.extra.language? `<span>${escapeHTML(rec.extra.language)}</span>`:""}
+        <span>pushed ${relTime(rec.publishedAt)}</span>
+      </div>
+    </div>`).join("");
+}
+
+function renderTrends(){
+  const trends = computeTrends();
+  if(!trends.length){ document.getElementById("trend-body").innerHTML = emptyState("NO TREND DATA YET","Refresh sources to build a dataset large enough to compute mention frequency."); return; }
+  const max = Math.max(...trends.map(t=>t.d30),1);
+  document.getElementById("trend-body").innerHTML = trends.slice(0,24).map(t=>{
+    const dir = t.d7*4 >= t.d30 && t.d30>0 ? "ACCELERATING" : "STEADY";
+    return `<div class="bar-row">
+      <div class="bar-label mono">${escapeHTML(t.kw)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(t.d30/max*100)}%"></div></div>
+      <div class="bar-val mono">${t.d30} / 30d · ${dir}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderGlobal(){
+  const counts = {};
+  state.records.forEach(r=>{ if(r.geography){ counts[r.geography]=(counts[r.geography]||0)+1; } });
+  const entries = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  if(!entries.length){ document.getElementById("global-body").innerHTML = emptyState("NO GEOGRAPHIC DATA YET","Refresh GDELT / Wikidata sources first."); return; }
+  const max = entries[0][1];
+  document.getElementById("global-body").innerHTML =
+    `<div class="faint mono" style="font-size:10px;margin-bottom:10px;">DERIVED FROM PUBLIC SOURCES — mention counts, not an industry market-size claim</div>` +
+    entries.slice(0,25).map(([country,n])=>`<div class="bar-row">
+      <div class="bar-label">${escapeHTML(country)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/max*100)}%"></div></div>
+      <div class="bar-val mono">${n}</div>
+    </div>`).join("");
+}
+
+function renderWatchlist(){
+  const list = LS.get(KEYS.watchlist, []);
+  document.getElementById("nav-count-watchlist").textContent = list.length;
+  document.getElementById("watch-terms").innerHTML = list.length ? list.map(term=>
+    `<div class="record" style="flex-direction:row;align-items:center;justify-content:space-between;">
+      <span class="mono" style="font-size:12px;">${escapeHTML(term)}</span>
+      <button class="btn danger" data-watch-remove="${escapeHTML(term)}" style="font-size:9.5px;padding:3px 8px;">REMOVE</button>
+    </div>`).join("") : emptyState("WATCHLIST EMPTY","Add a company, technology, or keyword above.");
+  if(!list.length){ document.getElementById("watch-matches").innerHTML = ""; return; }
+  const matches = state.records.filter(r=>{
+    const hay = (r.title+" "+r.summary).toLowerCase();
+    return list.some(term=>hay.includes(term.toLowerCase()));
+  });
+  document.getElementById("watch-matches").innerHTML = matches.length
+    ? matches.slice(0,60).map(recordRowHTML).join("")
+    : emptyState("NO MATCHES YET","No currently retrieved records mention your watchlist terms.");
+}
+
+function renderQueue(){
+  const bm = LS.get(KEYS.bookmarks, []);
+  document.getElementById("nav-count-queue").textContent = bm.length;
+  if(!bm.length){ document.getElementById("queue-list").innerHTML = emptyState("QUEUE EMPTY","Use SAVE on any record to bookmark it here."); return; }
+  const recs = bm.map(id=>state.byId.get(id)).filter(Boolean);
+  document.getElementById("queue-list").innerHTML = recs.length ? recs.map(recordRowHTML).join("") :
+    emptyState("BOOKMARKS NOT IN CURRENT DATASET","Saved items will reappear here once their source is refreshed again.");
+}
+
+function renderSourceTable(){
+  const rows = Object.keys(SOURCES).map(key=>{
+    const cfg = SOURCES[key]; const st = state.sourceStatus[key];
+    return `<tr>
+      <td><b>${escapeHTML(cfg.name)}</b><div class="faint" style="font-size:10px;max-width:340px;">${escapeHTML(cfg.note)}</div></td>
+      <td class="mono">${escapeHTML(cfg.category)}</td>
+      <td>${statusBadge(st.status)}</td>
+      <td class="mono">${st.lastFetch? timeAgo(st.lastFetch):"—"}</td>
+      <td class="mono">${st.latency? st.latency+"ms":"—"}</td>
+      <td class="mono">${st.count||0}</td>
+      <td class="mono">${REFRESH_LABEL[key]}</td>
+      <td>${cfg.corsOk===false
+              ? `<a href="${cfg.manualUrl}" target="_blank" rel="noopener" class="btn" style="font-size:9.5px;">OPEN SOURCE</a>`
+              : `<button class="btn" data-refresh-source="${key}" style="font-size:9.5px;">↻</button>`}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("source-table-body").innerHTML = rows;
+
+  // mini health on command
+  const mini = Object.keys(SOURCES).map(key=>{
+    const st = state.sourceStatus[key];
+    return `<div style="display:flex;justify-content:space-between;padding:6px 12px;border-bottom:1px solid var(--border-soft);font-size:11px;">
+      <span>${escapeHTML(SOURCES[key].name)}</span>${statusBadge(st.status)}
+    </div>`;
+  }).join("");
+  document.getElementById("mini-source-health").innerHTML = mini;
+}
+
+function renderApiConfig(){
+  const keys = getApiKeys();
+  document.getElementById("api-config-body").innerHTML = `
+    <div class="form-row">
+      <label for="cfg-openalex">OpenAlex API Key <span class="faint">(REQUIRED for OpenAlex, free)</span></label>
+      <input type="text" id="cfg-openalex" value="${escapeHTML(keys.openalexKey||"")}" placeholder="get one at openalex.org/settings/api" style="flex:1;min-width:220px;">
+    </div>
+    <div class="form-row">
+      <label for="cfg-github">GitHub Token <span class="faint">(OPTIONAL — raises rate limit)</span></label>
+      <input type="password" id="cfg-github" value="${escapeHTML(keys.githubToken||"")}" placeholder="ghp_… fine-grained PAT, public_repo read scope" style="flex:1;min-width:220px;">
+    </div>
+    <div class="form-row">
+      <label for="cfg-mailto">OpenAlex Polite-Pool Email <span class="faint">(OPTIONAL)</span></label>
+      <input type="text" id="cfg-mailto" value="${escapeHTML(keys.mailto||"")}" placeholder="you@example.com" style="flex:1;min-width:220px;">
+    </div>
+    <div class="field-note">All values are stored only in this browser's <code>localStorage</code> and are sent only to the corresponding API's own domain. Never transmitted anywhere else. Nothing here is a secret production key — treat it like any personal API credential.</div>
+    <div style="margin-top:10px;"><button class="btn primary" id="save-api-keys-btn">SAVE</button></div>
+  `;
+}
+
+function renderEnvInfo(){
+  document.getElementById("env-info").innerHTML = `
+    <div class="mono" style="font-size:11px; line-height:1.9;">
+      User agent: ${escapeHTML(navigator.userAgent)}<br>
+      Online: ${navigator.onLine? "TRUE":"FALSE"}<br>
+      Records in memory: ${state.records.length}<br>
+      Watchlist terms: ${LS.get(KEYS.watchlist,[]).length}<br>
+      Bookmarks: ${LS.get(KEYS.bookmarks,[]).length}
+    </div>`;
+}
+
+function renderSystemLog(){
+  const el = document.getElementById("system-log");
+  if(!el) return;
+  el.innerHTML = state.logs.slice(-150).map(e=>{
+    const cls = e.level==="ok"?"log-ok":e.level==="warn"?"log-warn":e.level==="err"?"log-err":"log-info";
+    return `<div class="log-line"><span class="log-ts">[${e.ts}]</span> <span class="${cls}">${escapeHTML(e.msg)}</span></div>`;
+  }).join("");
+  el.scrollTop = el.scrollHeight;
+}
+function renderErrorLog(){
+  const el = document.getElementById("error-log");
+  if(!el) return;
+  if(!state.errors.length){ el.innerHTML = `<div class="log-line faint">No errors recorded.</div>`; return; }
+  el.innerHTML = state.errors.slice(-100).map(e=>
+    `<div class="log-line"><span class="log-ts">[${e.ts}]</span> <span class="log-err">SOURCE: ${escapeHTML(e.source)}</span>\nSTATUS: ${escapeHTML(e.status)}\nACTION: ${escapeHTML(e.action||"logged")}</div>`
+  ).join("\n");
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderMissionMetrics(){
+  const online = Object.values(state.sourceStatus).filter(s=>s.status==="live"||s.status==="stale").length;
+  const total = Object.keys(SOURCES).length;
+  const failed = Object.values(state.sourceStatus).filter(s=>["error","timeout","needs-key"].includes(s.status)).length;
+  const lastSync = Object.values(state.sourceStatus).map(s=>s.lastFetch).filter(Boolean).sort((a,b)=>b-a)[0];
+  document.getElementById("metric-row").innerHTML = `
+    <div class="metric"><div class="n">${state.records.length}</div><div class="l">Total Records</div></div>
+    <div class="metric"><div class="n">${state.records.filter(r=>r.source==="arXiv"||r.source==="OpenAlex").length}</div><div class="l">Papers Tracked</div></div>
+    <div class="metric"><div class="n">${state.records.filter(r=>r.source==="Wikidata").length}</div><div class="l">Companies Indexed</div></div>
+    <div class="metric"><div class="n">${online}/${total}</div><div class="l">Sources Online</div></div>
+    <div class="metric"><div class="n">${lastSync? timeAgo(lastSync):"—"}</div><div class="l">Last Sync</div></div>
+  `;
+  const dot = document.getElementById("status-dot"), text = document.getElementById("status-text");
+  if(online===0){ dot.className="dot bad"; text.textContent="AWAITING SYNC"; }
+  else if(failed>0){ dot.className="dot warn pulse"; text.textContent=`OPERATIONAL — ${online}/${total} SOURCES ONLINE`; }
+  else { dot.className="dot pulse"; text.textContent=`SYSTEM OPERATIONAL — ${online}/${total} ONLINE`; }
+}
+
+function renderMissionBrief(){
+  const ranked = state.records.slice().filter(r=>r.publishedAt).sort((a,b)=>relevance(b)-relevance(a)).slice(0,8);
+  document.getElementById("brief-updated").textContent = "UPDATED "+new Date().toLocaleTimeString();
+  if(!ranked.length){
+    document.getElementById("brief-list").innerHTML = state.records.length===0
+      ? `<div class="loading-row"><span class="spinner"></span> Waiting for first source responses…</div>`
+      : emptyState("NO DATED RECORDS YET","");
+    return;
+  }
+  document.getElementById("brief-list").innerHTML = ranked.map((r,i)=>`
+    <div class="brief-item">
+      <div class="brief-num mono">${String(i+1).padStart(2,"0")}</div>
+      <div style="flex:1;">
+        <div class="record-top" style="margin-bottom:3px;">${sourceTypeBadge(r.sourceType)}${catTags(r.category)}</div>
+        <div class="record-title">${r.url? `<a href="${escapeHTML(r.url)}" target="_blank" rel="noopener">${escapeHTML(r.title)}</a>`:escapeHTML(r.title)}</div>
+        <div class="record-meta"><span class="src">${escapeHTML(r.source)}</span><span>${relTime(r.publishedAt)}</span></div>
+      </div>
+    </div>`).join("");
+
+  // signal mix
+  const mix = {};
+  state.records.forEach(r=>r.category.forEach(c=>{ mix[c]=(mix[c]||0)+1; }));
+  const entries = Object.entries(mix).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const max = entries.length? entries[0][1] : 1;
+  document.getElementById("signal-mix").innerHTML = entries.length ? entries.map(([c,n])=>`
+    <div class="bar-row"><div class="bar-label mono">${c.replace("_"," ")}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/max*100)}%"></div></div>
+    <div class="bar-val mono">${n}</div></div>`).join("") : emptyState("NO SIGNAL YET","");
+}
+
+function afterDataChange(){
+  document.getElementById("nav-count-news").textContent = state.records.filter(r=>r.source==="GDELT").length;
+  document.getElementById("nav-count-research").textContent = state.records.filter(r=>r.source==="arXiv"||r.source==="OpenAlex").length;
+  document.getElementById("nav-count-companies").textContent = state.records.filter(r=>r.source==="Wikidata").length;
+  document.getElementById("nav-count-opensource").textContent = state.records.filter(r=>r.source==="GitHub").length;
+  renderMissionBrief();
+  renderAllSections();
+}
+
+function renderAllSections(){
+  renderNews(); renderResearch(); renderCompanies(); renderGitHub();
+  renderTrends(); renderGlobal(); renderWatchlist(); renderQueue();
+  renderSourceTable(); renderMissionMetrics(); renderEnvInfo();
+}
+
+/* ============================================================
+   UI STATE / NAVIGATION
+   ============================================================ */
+function switchSection(name){
+  state.currentSection = name;
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.getElementById("section-"+name).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active", b.dataset.section===name));
+  document.getElementById("sidenav").classList.remove("open");
+}
+
+/* ============================================================
+   EVENT HANDLERS
+   ============================================================ */
+function wireEvents(){
+  document.querySelectorAll(".nav-btn[data-section]").forEach(btn=>{
+    btn.addEventListener("click", ()=>switchSection(btn.dataset.section));
+  });
+  document.querySelectorAll("[data-goto]").forEach(btn=>{
+    btn.addEventListener("click", ()=>switchSection(btn.dataset.goto));
+  });
+  document.getElementById("refresh-all-btn").addEventListener("click", refreshAll);
+  document.body.addEventListener("click", e=>{
+    const rs = e.target.closest("[data-refresh-source]");
+    if(rs){ runSource(rs.dataset.refreshSource); }
+    const tf = e.target.closest("[data-timefilter]");
+    if(tf){ state.timeFilter = tf.dataset.timefilter; renderAllSections(); }
+    const nc = e.target.closest("[data-newscat]");
+    if(nc){ state.newsCat = nc.dataset.newscat; renderNews(); }
+    const bm = e.target.closest("[data-bookmark]");
+    if(bm){ toggleBookmark(bm.dataset.bookmark); }
+    const wc = e.target.closest("[data-watch-company]");
+    if(wc){ addWatch(wc.dataset.watchCompany); renderCompanies(); }
+    const wr = e.target.closest("[data-watch-remove]");
+    if(wr){ removeWatch(wr.dataset.watchRemove); renderWatchlist(); }
+  });
+  document.getElementById("research-sort").addEventListener("change", renderResearch);
+  document.getElementById("watch-add-btn").addEventListener("click", ()=>{
+    const inp = document.getElementById("watch-input");
+    if(inp.value.trim()){ addWatch(inp.value.trim()); inp.value=""; renderWatchlist(); }
+  });
+  document.getElementById("watch-input").addEventListener("keydown", e=>{
+    if(e.key==="Enter") document.getElementById("watch-add-btn").click();
+  });
+  document.getElementById("clear-cache-btn").addEventListener("click", ()=>{
+    Object.keys(SOURCES).forEach(k=>localStorage.removeItem(KEYS.cache(k)));
+    toast("Cache cleared"); log("CACHE CLEARED by user","warn");
+  });
+  document.getElementById("export-json-btn").addEventListener("click", ()=>exportData("json"));
+  document.getElementById("export-csv-btn").addEventListener("click", ()=>exportData("csv"));
+
+  // search
+  const searchInput = document.getElementById("global-search");
+  let searchDebounce;
+  searchInput.addEventListener("input", ()=>{
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(()=>{ state.searchQuery = searchInput.value; renderAllSections(); }, 220);
+  });
+
+  // mobile nav
+  document.getElementById("mobile-nav-toggle").addEventListener("click", ()=>{
+    document.getElementById("sidenav").classList.toggle("open");
+  });
+
+  // command palette
+  document.getElementById("open-palette-btn").addEventListener("click", openPalette);
+  document.getElementById("palette-overlay").addEventListener("click", e=>{ if(e.target.id==="palette-overlay") closePalette(); });
+  document.addEventListener("keydown", e=>{
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="k"){ e.preventDefault(); openPalette(); }
+    else if(e.key==="Escape"){ closePalette(); }
+    else if(e.key==="/" && document.activeElement.tagName!=="INPUT" && document.activeElement.tagName!=="TEXTAREA"){
+      e.preventDefault(); searchInput.focus();
+    } else if(e.key.toLowerCase()==="r" && document.activeElement.tagName!=="INPUT" && !document.getElementById("palette-overlay").classList.contains("open")){
+      refreshAll();
+    }
+  });
+  document.getElementById("palette-input").addEventListener("keydown", handlePaletteKeys);
+  document.getElementById("palette-input").addEventListener("input", renderPaletteList);
+}
+
+function toggleBookmark(id){
+  const bm = LS.get(KEYS.bookmarks, []);
+  const idx = bm.indexOf(id);
+  if(idx===-1){ bm.push(id); toast("Saved to reading queue"); } else { bm.splice(idx,1); toast("Removed from queue"); }
+  LS.set(KEYS.bookmarks, bm);
+  renderQueue();
+}
+function addWatch(term){
+  const list = LS.get(KEYS.watchlist, []);
+  if(!list.includes(term)){ list.push(term); LS.set(KEYS.watchlist, list); toast("Added to watchlist"); }
+}
+function removeWatch(term){
+  let list = LS.get(KEYS.watchlist, []);
+  list = list.filter(t=>t!==term);
+  LS.set(KEYS.watchlist, list);
+}
+
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.remove("show"), 2200);
+}
+
+function exportData(fmt){
+  const data = state.records.map(r=>({
+    title:r.title, source:r.source, sourceType:r.sourceType, publishedAt:r.publishedAt,
+    url:r.url, category:r.category.join("|"), geography:r.geography||"", confidence:r.confidence
+  }));
+  let blob, filename;
+  if(fmt==="json"){
+    blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+    filename = "robotics_command_export.json";
+  } else {
+    const headers = Object.keys(data[0]||{title:"",source:""});
+    const csv = [headers.join(",")].concat(data.map(row=>headers.map(h=>`"${String(row[h]||"").replace(/"/g,'""')}"`).join(","))).join("\n");
+    blob = new Blob([csv], {type:"text/csv"});
+    filename = "robotics_command_export.csv";
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  URL.revokeObjectURL(a.href);
+  log("EXPORTED "+data.length+" records as "+fmt.toUpperCase(),"ok");
+}
+
+/* ============================================================
+   COMMAND PALETTE
+   ============================================================ */
+const COMMANDS = [
+  {label:"Open Command", action:()=>switchSection("command"), key:"C"},
+  {label:"Open News", action:()=>switchSection("news"), key:"N"},
+  {label:"Open Research", action:()=>switchSection("research"), key:"P"},
+  {label:"Open Companies", action:()=>switchSection("companies")},
+  {label:"Open Open Source", action:()=>switchSection("opensource")},
+  {label:"Open Trend Radar", action:()=>switchSection("trends")},
+  {label:"Open Global Map", action:()=>switchSection("global"), key:"G"},
+  {label:"Open Watchlist", action:()=>switchSection("watchlist")},
+  {label:"Open Reading Queue", action:()=>switchSection("queue")},
+  {label:"Open Source Control", action:()=>switchSection("sources")},
+  {label:"Open System Log", action:()=>switchSection("system")},
+  {label:"Refresh All Sources", action:refreshAll, key:"R"},
+  {label:"Export JSON", action:()=>exportData("json")},
+  {label:"Export CSV", action:()=>exportData("csv")},
+];
+let paletteSel = 0;
+function openPalette(){
+  document.getElementById("palette-overlay").classList.add("open");
+  const input = document.getElementById("palette-input");
+  input.value=""; paletteSel=0; renderPaletteList();
+  setTimeout(()=>input.focus(),10);
+}
+function closePalette(){ document.getElementById("palette-overlay").classList.remove("open"); }
+function renderPaletteList(){
+  const q = document.getElementById("palette-input").value.toLowerCase();
+  const filtered = COMMANDS.filter(c=>c.label.toLowerCase().includes(q));
+  document.getElementById("palette-list").innerHTML = filtered.map((c,i)=>
+    `<div class="palette-item ${i===paletteSel?'sel':''}" data-idx="${i}">${c.label}${c.key?`<span class="k">${c.key}</span>`:""}</div>`).join("")
+    || `<div class="palette-item faint">No matching commands</div>`;
+  document.querySelectorAll(".palette-item[data-idx]").forEach(el=>{
+    el.addEventListener("click", ()=>{ filtered[+el.dataset.idx].action(); closePalette(); });
+  });
+  renderPaletteList._filtered = filtered;
+}
+function handlePaletteKeys(e){
+  const filtered = renderPaletteList._filtered || [];
+  if(e.key==="ArrowDown"){ e.preventDefault(); paletteSel = Math.min(filtered.length-1, paletteSel+1); renderPaletteList(); }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); paletteSel = Math.max(0, paletteSel-1); renderPaletteList(); }
+  else if(e.key==="Enter"){ if(filtered[paletteSel]){ filtered[paletteSel].action(); closePalette(); } }
+}
+
+/* ============================================================
+   CLOCK
+   ============================================================ */
+function tickClock(){
+  const now = new Date();
+  document.getElementById("clock-local").textContent = now.toLocaleTimeString();
+  document.getElementById("clock-utc").textContent = new Intl.DateTimeFormat("en-GB",{timeZone:"UTC",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);
+}
+
+/* ============================================================
+   API CONFIG WIRING (deferred — panel is re-rendered, so bind on section entry)
+   ============================================================ */
+document.getElementById("sidenav").addEventListener("click", e=>{
+  if(e.target.closest('[data-section="sources"]')) setTimeout(renderApiConfig, 0);
+});
+document.body.addEventListener("click", e=>{
+  if(e.target.id==="save-api-keys-btn"){
+    setApiKey("openalexKey", document.getElementById("cfg-openalex").value.trim());
+    setApiKey("githubToken", document.getElementById("cfg-github").value.trim());
+    setApiKey("mailto", document.getElementById("cfg-mailto").value.trim());
+    toast("API config saved locally");
+    log("API CONFIG updated by user","info");
+  }
+});
+
+/* ============================================================
+   INITIALIZATION
+   ============================================================ */
+function loadFromCacheOnBoot(){
+  let any = false;
+  for(const key in SOURCES){
+    if(SOURCES[key].corsOk===false) continue;
+    const cache = readCache(key);
+    if(cache && cache.records && cache.records.length){
+      any = true;
+      state.sourceStatus[key] = Object.assign(state.sourceStatus[key], {status:"stale", lastFetch:cache.ts, count:cache.records.length, cached:true});
+      integrateRecords(cache.records);
+    }
+  }
+  if(any){ log("LAST KNOWN DATA restored from local cache","info"); afterDataChange(); }
+  return any;
+}
+
+function init(){
+  log("INITIALIZING ROBOTICS COMMAND","info");
+  wireEvents();
+  renderApiConfig();
+  renderSourceTable();
+  tickClock(); setInterval(tickClock, 1000);
+
+  const hadCache = loadFromCacheOnBoot();
+  if(!navigator.onLine){
+    log("OFFLINE MODE — network unavailable at startup","warn");
+    document.getElementById("status-text").textContent = hadCache ? "OFFLINE — LAST KNOWN DATA" : "OFFLINE — NO CACHED DATA";
+    document.getElementById("status-dot").className = "dot bad";
+    renderMissionBrief();
+    return;
+  }
+  log("CONNECTING TO PUBLIC DATA SOURCES","info");
+  refreshAll();
+  // background refresh loop respecting per-source intervals
+  Object.keys(SOURCES).forEach(key=>{
+    const cfg = SOURCES[key];
+    if(cfg.corsOk===false || !cfg.ttlMs) return;
+    setInterval(()=>runSource(key), cfg.ttlMs);
+  });
+}
+
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", init);
+else init();
+
+})();
+</script>
+</body>
+</html>
